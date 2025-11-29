@@ -1,0 +1,98 @@
+{
+  "knowledge": [
+    {
+      "error": "Missing IL2CPP module causes Unity build to fail",
+      "cause": "The Windows build support/IL2CPP scripting backend is not installed. When Unity is configured to use IL2CPP for the scripting backend, the build pipeline expects the corresponding module to be available.",
+      "solution": "Use Unity Hub to modify the installation and add the Windows build support/IL2CPP module for the Unity version used in the project. After installing the missing module through the Add Modules option, re\u2011run the build.",
+      "citations": [
+        "523634188405248\u2020L315-L343"
+      ]
+    },
+    {
+      "error": "Jenkins build intermittently fails with \u2018IOException: Failed to move file/directory\u2019 during BuildPipeline.BuildPlayer",
+      "cause": "Unity writes temporary files to the build target directory when compiling in batch mode. When Jenkins runs the build under restricted permissions, Windows security features or antivirus software can block file moves from \u2018Temp/StagingArea/Data\u2019 to the final Data directory. Building inside the Program Files directory exacerbates the problem because these folders are protected by User Access Control.",
+      "solution": "Ensure Unity and the Jenkins service run with elevated privileges. Configure Unity.exe and the Jenkins service to \u2018Run as administrator\u2019, move the Jenkins workspace and build output folders outside the Program Files hierarchy, and add Unity processes to the antivirus exclusion list. If the issue persists, disable User Access Control entirely and restart the machine to allow Jenkins to move files without elevation prompts.",
+      "citations": [
+        "385426477725128\u2020L544-L549",
+        "385426477725128\u2020L566-L590"
+      ]
+    },
+    {
+      "error": "Jenkins batch build reports \u2018Scripts have compiler errors\u2019 even though the project builds in the Unity editor",
+      "cause": "The Jenkins service is running under a different system account that lacks the user\u2011specific configuration and Unity license required to compile the project. Without a proper license and user context, Unity in batch mode interprets the compilation environment as invalid and reports compiler errors for otherwise valid scripts.",
+      "solution": "Configure Jenkins to run under the same user account that you use to develop and build the project interactively. Changing the Jenkins service account to an authenticated user profile provides access to the Unity license and user\u2011level configuration, allowing the project to compile correctly.",
+      "citations": [
+        "378030475222540\u2020L348-L354"
+      ]
+    },
+    {
+      "error": "Unity reports \u2018Cannot build player while editor is importing assets or compiling scripts\u2019 and stops with no further errors",
+      "cause": "Runtime scripts contain references to editor\u2011only namespaces such as UnityEditor.PackageManager, UnityEditor.Search or other UnityEditor classes. These namespaces are available in the editor but excluded from player builds. The build system sees these references as editor compilation, reports that scripts are compiling and refuses to proceed.",
+      "solution": "Remove editor\u2011only namespaces from runtime scripts or wrap them in preprocessor directives so they are excluded from player builds. For example, enclose code that references UnityEditor in \u2018#if UNITY_EDITOR ... #endif\u2019 or move it into an Editor folder. If using Vuforia or other packages that require a minimum Android API level, ensure the minimum version in PlayerSettings meets the package\u2019s requirement (e.g., Android 10 for recent Vuforia versions). After cleaning the build directory and switching the build target back and forth, rebuild the project.",
+      "citations": [
+        "107587413904743\u2020L188-L331"
+      ]
+    },
+    {
+      "error": "Unity build fails with vague \u2018Failed\u2019 message without context",
+      "cause": "Editor\u2011only code or conditional compilation blocks hide compile errors during play mode. Scripts referencing UnityEditor classes or variables defined outside conditional blocks compile in the editor but are excluded from player builds, causing silent failures. Without inspecting logs, developers see only a generic failure message.",
+      "solution": "Open the Editor or Player log to identify the first compile error. Search the project for usages of the UnityEditor namespace and ensure such code is either placed in an Editor folder or wrapped in \u2018#if UNITY_EDITOR\u2019 directives. Avoid referencing variables declared outside these directives inside the conditional blocks. After fixing the compile errors, the build process will complete normally.",
+      "citations": [
+        "431200921763501\u2020L314-L370",
+        "756849947721212\u2020L205-L252",
+        "427608478595104\u2020L376-L427",
+        "356850920227630\u2020L354-L359"
+      ]
+    },
+    {
+      "error": "Player build shows Unity splash screen then hangs on a black screen with no logs",
+      "cause": "The project uses Addressables or similar asynchronous resource systems incorrectly. Calling Addressables.WaitForCompletion (or equivalent synchronous loading methods) inside Awake, OnEnable or Start blocks the main thread, causing the built player to freeze without generating log output.",
+      "solution": "Avoid calling synchronous methods such as WaitForCompletion during the initialisation of MonoBehaviour scripts. Load addressable assets asynchronously using async/await or coroutine patterns and allow the engine to continue running. Removing the blocking calls allows the built player to initialise correctly and progress past the splash screen.",
+      "citations": [
+        "278645322698469\u2020L354-L379"
+      ]
+    },
+    {
+      "error": "Android player build fails due to keystore errors",
+      "cause": "The keystore used to sign Android builds requires the password to be re\u2011entered each time the Unity editor restarts. When the password is not provided, Unity cannot access the keystore and fails the build.",
+      "solution": "In PlayerSettings, re\u2011enter the keystore password before building. Maintain a secure backup of the keystore and its password, as losing either prevents updating an existing Android application. Consult Unity\u2019s documentation on PlayerSettings.Android and application signing for best practices.",
+      "citations": [
+        "379230567895896\u2020L339-L389"
+      ]
+    },
+    {
+      "error": "Build fails with \u2018failed to write file\u2019 or subshader errors during WebGL or standalone builds",
+      "cause": "The output directory is on a protected or full drive, or Windows security/antivirus software blocks file writes. The build process cannot write compiled assets or shader files, resulting in errors related to writing files or subshaders.",
+      "solution": "Ensure there is sufficient free disk space and that the build target directory is on a writable local drive rather than a network or external drive. If using Windows, temporarily disable real\u2011time protection or add Unity\u2019s compiler executables to the antivirus exclusion list. Building in an unprotected directory avoids permission issues.",
+      "citations": [
+        "641008086396249\u2020L351-L362",
+        "385426477725128\u2020L544-L549"
+      ]
+    },
+    {
+      "error": "Gameplay behaves differently after build because objects tagged the same are returned in a different order",
+      "cause": "In the editor, Unity\u2019s GameObject.FindGameObjectsWithTag method may return a predictable order of objects, but in a built player the order is undefined. Logic that relies on the returned array being ordered leads to incorrect behaviour in builds.",
+      "solution": "Do not assume a specific ordering from GameObject.FindGameObjectsWithTag. Assign unique tags for each set of objects or sort the returned array explicitly before using it. This ensures consistent behaviour between the editor and the built player.",
+      "citations": [
+        "947303875003110\u2020L170-L181"
+      ]
+    },
+    {
+      "error": "Forced termination of Unity during build leads to \u2018Internal build system error\u2019 in subsequent builds",
+      "cause": "Interrupting Unity while it is compiling or building leaves behind an inconsistent Library cache and intermediate build state. Subsequent builds cannot complete because the build pipeline detects an unfinished backend process and fails with an internal error.",
+      "solution": "Close all instances of Unity and restart the machine. If the error persists, make a copy of the project folder and delete the Library folder in the copy to force Unity to reimport all assets. As a last resort, reinstall Unity to restore the build pipeline.",
+      "citations": [
+        "572799308482823\u2020L176-L180"
+      ]
+    },
+    {
+      "error": "Jenkins Linux build fails to replace Assembly-CSharp.dll during script compilation",
+      "cause": "Unity was installed and executed using the root account on a Linux Jenkins worker. Running build commands with 'sudo' creates build files owned by root, causing permission conflicts when Jenkins (running as a non\u2011root user) attempts to replace Library/ScriptAssemblies/Assembly-CSharp.dll. The build pipeline cannot clean up its workspace and the error triggers an operating system crash.",
+      "solution": "Install Unity under the same user account that Jenkins uses to run builds. Avoid running build scripts and cleanup commands with 'sudo'; ensure all directories and files in the project workspace are owned by the Jenkins user. Reboot the machine to clear any zombie Unity processes, run the build manually outside of Jenkins to verify it works, and then configure Jenkins to use a pipeline job rather than a freestyle job. After installing and running Unity as the Jenkins user without elevated privileges, the error is resolved.",
+      "citations": [
+        "256760394058321\u2020L432-L503",
+        "256760394058321\u2020L593-L602"
+      ]
+    }
+  ]
+}
